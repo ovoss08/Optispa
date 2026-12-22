@@ -89,21 +89,7 @@ class Optispa(nn.Module):
         # Reshape for time dimension
         cache_projected = cache_projected.view(B, T, cache_projected.size(1), cache_projected.size(2), cache_projected.size(3))
 
-        # Vectorized DAT + modulation
-        # Initialize offsets from first timestep
-        initial_offsets = self.modulate_head(cache_projected[:, 0])  # (B, 2, H, W)
-        offsets = initial_offsets.unsqueeze(1).repeat(1, T, 1, 1, 1)   # (B, T, 2, H, W)
-
-        x_flat = cache_projected.view(B*T, cache_projected.size(2), cache_projected.size(3), cache_projected.size(4))
-        offsets_flat = offsets.view(B*T, offsets.size(2), offsets.size(3), offsets.size(4))
-
-        dat_flat = self.dat(x_flat, to_offsets=lambda q: offsets_flat)
-        dat_seq = dat_flat.view(B, T, dat_flat.size(1), dat_flat.size(2), dat_flat.size(3))
-
-        # Update offsets in parallel (optional pseudo closed-loop)
-        offsets_updated_flat = self.modulate_head(dat_flat)
-        offsets = offsets_updated_flat.view(B, T, 2, dat_flat.size(2), dat_flat.size(3))
-
+        dat_seq = self.dat(cache_projected)
 
         # Temporal Alignment + Spatiotemporal Representation Output 
         
